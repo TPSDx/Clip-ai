@@ -97,10 +97,15 @@ private fun ClipAiApp() {
                     "Главная" -> HomePage({ page = "Анализ" }, { page = "Проекты" })
                     "Анализ" -> AnalyzePage(url, { url = it; message = "" }, message, {
                         val uri = runCatching { Uri.parse(url.trim()) }.getOrNull()
-                        val valid = uri != null && (uri.host == "twitch.tv" || uri.host == "www.twitch.tv") &&
-                            uri.pathSegments.firstOrNull() == "videos" &&
-                            uri.pathSegments.getOrNull(1)?.all { it.isDigit() } == true
-                        if (!valid) message = "Нужна ссылка вида twitch.tv/videos/123456"
+                        val segments = uri?.pathSegments.orEmpty()
+                        val isTwitch = uri?.host?.lowercase() in setOf("twitch.tv", "www.twitch.tv", "m.twitch.tv")
+                        // Twitch uses both the canonical /videos/ID URL and the older /channel/v/ID VOD URL.
+                        val canonicalVod = segments.size >= 2 && segments[0] == "videos" &&
+                            segments[1].all { it.isDigit() }
+                        val legacyVod = segments.size >= 3 && segments[1] == "v" &&
+                            segments[2].all { it.isDigit() }
+                        val valid = isTwitch && (canonicalVod || legacyVod)
+                        if (!valid) message = "Не удалось распознать ссылку. Подойдут twitch.tv/videos/ID и twitch.tv/канал/v/ID."
                         else {
                             lastUrl = url.trim()
                             message = "Ссылка распознана. Подключение Twitch и AI-анализа ещё впереди."
