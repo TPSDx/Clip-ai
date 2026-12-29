@@ -3,30 +3,37 @@ package com.tpsd.clipai
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Bg = Color(0xFF090713)
-private val Panel = Color(0xFF171126)
-private val Purple = Color(0xFF9B5CFF)
-private val Muted = Color(0xFFAAA2BC)
+private val Bg = Color(0xFF08070D)
+private val Panel = Color(0xFF15121E)
+private val Raised = Color(0xFF21192D)
+private val Purple = Color(0xFFB36BFF)
+private val Violet = Color(0xFF7542E8)
+private val Muted = Color(0xFF9B95A9)
+private val Line = Color(0xFF342A43)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,39 +45,72 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ClipAiApp() {
     var page by remember { mutableStateOf("Главная") }
-    var selectedVideo by remember { mutableStateOf<String?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        uri?.let { selectedVideo = it.lastPathSegment ?: "Видео выбрано"; page = "Анализ" }
-    }
-    MaterialTheme(colorScheme = darkColorScheme(background = Bg, surface = Panel, primary = Purple, onBackground = Color.White, onSurface = Color.White)) {
-        Row(Modifier.fillMaxSize().background(Bg)) {
-            NavigationRail(containerColor = Color(0xFF0E0A19), header = {
-                Text("C", color = Purple, fontSize = 25.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(vertical = 22.dp))
-            }) {
-                listOf("Главная" to Icons.Default.Home, "Проекты" to Icons.Default.Folder,
-                    "Шаблоны" to Icons.Default.Dashboard, "Настройки" to Icons.Default.Settings).forEach { (name, icon) ->
-                    NavigationRailItem(selected = page == name, onClick = { page = name }, icon = { Icon(icon, null) }, label = { Text(name, fontSize = 9.sp) })
+    var url by remember { mutableStateOf("") }
+    var lastUrl by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var template by remember { mutableStateOf("STREAM PRO") }
+
+    MaterialTheme(colorScheme = darkColorScheme(background = Bg, surface = Panel, primary = Purple,
+        secondary = Violet, onBackground = Color.White, onSurface = Color.White)) {
+        Scaffold(
+            containerColor = Bg,
+            bottomBar = {
+                NavigationBar(containerColor = Color(0xFF100E17), tonalElevation = 0.dp) {
+                    listOf("Главная", "Проекты", "Шаблоны", "Настройки").forEach { name ->
+                        val icon = when (name) {
+                            "Главная" -> Icons.Default.Home
+                            "Проекты" -> Icons.Default.FolderOpen
+                            "Шаблоны" -> Icons.Default.Dashboard
+                            else -> Icons.Default.Settings
+                        }
+                        NavigationBarItem(
+                            selected = page == name, onClick = { page = name },
+                            icon = { Icon(icon, null) }, label = { Text(name, fontSize = 10.sp) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Purple, selectedTextColor = Purple,
+                                indicatorColor = Color(0xFF2A1D3D),
+                                unselectedIconColor = Muted, unselectedTextColor = Muted
+                            )
+                        )
+                    }
                 }
             }
-            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column {
-                        Text("CLIP AI", color = Color.White, fontWeight = FontWeight.Black, fontSize = 23.sp)
-                        Text("CREATE • CUT • SHARE", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+        ) { inset ->
+            Column(Modifier.fillMaxSize().padding(inset)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(39.dp).clip(RoundedCornerShape(13.dp))
+                        .background(Brush.linearGradient(listOf(Purple, Violet))), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.ContentCut, null, tint = Color.White)
                     }
-                    Surface(color = Panel, shape = RoundedCornerShape(50)) {
-                        Text("BETA  0.1", color = Purple, fontSize = 10.sp, modifier = Modifier.padding(10.dp))
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("CLIP AI", fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                        Text("STREAM HIGHLIGHT STUDIO", color = Muted, fontSize = 8.sp, letterSpacing = 1.4.sp)
+                    }
+                    Surface(color = Color(0xFF251A35), shape = RoundedCornerShape(30.dp)) {
+                        Text("BETA", color = Purple, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp))
                     }
                 }
                 when (page) {
-                    "Главная" -> HomeScreen({ picker.launch(arrayOf("video/*")) }, { page = "Анализ" }, { page = "Проекты" })
-                    "Анализ" -> AnalysisScreen(selectedVideo, { picker.launch(arrayOf("video/*")) }, { page = "Моменты" })
-                    "Моменты" -> MomentsScreen { page = "Редактор" }
-                    "Редактор" -> EditorScreen()
-                    "Шаблоны" -> TemplatesScreen()
-                    "Настройки" -> SettingsScreen()
-                    "Проекты" -> ProjectsScreen(selectedVideo)
-                    "Экспорт" -> ExportScreen()
+                    "Главная" -> HomePage({ page = "Анализ" }, { page = "Проекты" })
+                    "Анализ" -> AnalyzePage(url, { url = it; message = "" }, message, {
+                        val uri = runCatching { Uri.parse(url.trim()) }.getOrNull()
+                        val valid = uri != null && (uri.host == "twitch.tv" || uri.host == "www.twitch.tv") &&
+                            uri.pathSegments.firstOrNull() == "videos" &&
+                            uri.pathSegments.getOrNull(1)?.all { it.isDigit() } == true
+                        if (!valid) message = "Нужна ссылка вида twitch.tv/videos/123456"
+                        else {
+                            lastUrl = url.trim()
+                            message = "Ссылка распознана. Подключение Twitch и AI-анализа ещё впереди."
+                        }
+                    }, { page = "Моменты" })
+                    "Моменты" -> MomentsPage { page = "Редактор" }
+                    "Редактор" -> EditorPage(template)
+                    "Проекты" -> ProjectsPage(lastUrl)
+                    "Шаблоны" -> TemplatesPage(template) { template = it }
+                    "Настройки" -> SettingsPage()
                 }
             }
         }
@@ -78,154 +118,265 @@ private fun ClipAiApp() {
 }
 
 @Composable
-private fun HomeScreen(onImport: () -> Unit, onAnalyze: () -> Unit, onProjects: () -> Unit) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF38205F), Color(0xFF171126))), RoundedCornerShape(24.dp)).padding(20.dp)) {
-                Column {
-                    Text("ТВОИ ЛУЧШИЕ МОМЕНТЫ", color = Color(0xFFD8B8FF), fontSize = 10.sp, letterSpacing = 1.5.sp)
-                    Spacer(Modifier.height(9.dp))
-                    Text("Превращай стримы\nв яркие клипы.", fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(16.dp))
-                    Button(onClick = onImport, colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
-                        Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Импортировать видео")
+private fun HomePage(onAnalyze: () -> Unit, onProjects: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(25.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF402360), Color(0xFF1C1629), Color(0xFF111019))))
+            .border(1.dp, Color(0xFF59377D), RoundedCornerShape(25.dp))) {
+            Column(Modifier.padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).background(Color(0xFF70E1B2), CircleShape))
+                    Spacer(Modifier.width(7.dp))
+                    Text("AI CLIP WORKSPACE", color = Color(0xFFD8B8FF), fontSize = 9.sp, letterSpacing = 1.8.sp)
+                }
+                Spacer(Modifier.height(16.dp))
+                Text("ТВОЙ СТРИМ.\nТВОИ ЛУЧШИЕ МОМЕНТЫ.", fontSize = 25.sp, lineHeight = 30.sp,
+                    fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
+                Spacer(Modifier.height(9.dp))
+                Text("Находи яркие эпизоды и превращай их в вертикальные клипы.",
+                    color = Color(0xFFC1B8D0), fontSize = 12.sp, lineHeight = 18.sp)
+                Spacer(Modifier.height(18.dp))
+                Button(onClick = onAnalyze, modifier = Modifier.fillMaxWidth().height(51.dp),
+                    shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                    Icon(Icons.Default.AutoAwesome, null); Spacer(Modifier.width(8.dp))
+                    Text("НАЙТИ МОМЕНТЫ В TWITCH", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Spacer(Modifier.weight(1f)); Icon(Icons.Default.ArrowForward, null)
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("ТВОЙ WORKSPACE", color = Muted, fontSize = 10.sp, letterSpacing = 1.6.sp, modifier = Modifier.weight(1f))
+            Text("UI PREVIEW", color = Color(0xFF786D89), fontSize = 9.sp)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatCard("Twitch VOD", "Источник", Icons.Default.LiveTv, Modifier.weight(1f))
+            StatCard("9:16", "1080 × 1920", Icons.Default.CropPortrait, Modifier.weight(1f))
+        }
+        Text("КАК ЭТО РАБОТАЕТ", color = Muted, fontSize = 10.sp, letterSpacing = 1.6.sp)
+        StepCard("01", "Вставь ссылку на VOD", "Укажи запись Twitch, которую разрешено обрабатывать.", Icons.Default.Link)
+        StepCard("02", "Выбери лучшие моменты", "AI предложит фрагменты, а финальный выбор останется за тобой.", Icons.Default.AutoAwesome)
+        StepCard("03", "Оформи свой клип", "Лицо сверху, игра снизу и динамические субтитры.", Icons.Default.Movie)
+        OutlinedButton(onClick = onProjects, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp)) {
+            Icon(Icons.Default.FolderOpen, null); Spacer(Modifier.width(8.dp)); Text("МОИ ПРОЕКТЫ")
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun AnalyzePage(url: String, onUrl: (String) -> Unit, message: String, onCheck: () -> Unit, onDemo: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        PageHeading("Новый анализ", "Вставь ссылку на запись Twitch. Импорт видеофайла убран.")
+        Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Link, null, tint = Purple)
+                    Spacer(Modifier.width(8.dp))
+                    Text("ССЫЛКА НА TWITCH VOD", fontSize = 10.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedTextField(value = url, onValueChange = onUrl, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("https://www.twitch.tv/videos/…", fontSize = 12.sp) },
+                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    shape = RoundedCornerShape(13.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Purple,
+                        unfocusedBorderColor = Line, cursorColor = Purple))
+                Button(onClick = onCheck, enabled = url.isNotBlank(), modifier = Modifier.fillMaxWidth().height(49.dp),
+                    shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                    Icon(Icons.Default.Search, null); Spacer(Modifier.width(8.dp))
+                    Text("ПРОВЕРИТЬ ССЫЛКУ", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+                if (message.isNotBlank()) Text(message,
+                    color = if (message.startsWith("Ссылка распознана")) Color(0xFF75D9AC) else Color(0xFFFF8B9B),
+                    fontSize = 11.sp, lineHeight = 16.sp)
+            }
+        }
+        Notice("ВАЖНО", "Сейчас приложение проверяет только формат Twitch-ссылки. Получение видео, проверка доступа и настоящий AI-анализ ещё не подключены. Используй записи, на обработку которых есть разрешение.")
+        Text("ДАЛЬШЕ", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
+        StepCard("A", "Поиск эпизодов", "Реакции, игровые события и яркие моменты.", Icons.Default.Bolt)
+        StepCard("B", "Ручной отбор", "Ты сам решаешь, какие моменты отправить в редактор.", Icons.Default.CheckCircle)
+        OutlinedButton(onClick = onDemo, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp)) {
+            Text("Посмотреть демонстрацию моментов")
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun MomentsPage(onEdit: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageHeading("Моменты", "Демонстрационные карточки — не результаты AI-анализа.")
+        listOf("Неожиданная реакция" to "00:42 — 00:58", "Напряжённый момент" to "03:18 — 03:34",
+            "Кульминация игры" to "07:51 — 08:09").forEachIndexed { index, item ->
+            Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Raised), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.PlayArrow, null, tint = Purple)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.first, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(item.second, color = Muted, fontSize = 10.sp)
+                    }
+                    Text("0\${index + 1}", color = Purple, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Button(onClick = onEdit, modifier = Modifier.fillMaxWidth().height(49.dp)) { Text("ОТКРЫТЬ РЕДАКТОР") }
+    }
+}
+
+@Composable
+private fun EditorPage(template: String) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageHeading("Редактор", "Предпросмотр композиции будущего клипа.")
+        Box(Modifier.fillMaxWidth().padding(horizontal = 35.dp).aspectRatio(9f / 16f)
+            .clip(RoundedCornerShape(21.dp)).border(1.dp, Line, RoundedCornerShape(21.dp))) {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(Color(0xFF49305F), Color(0xFF21192D)))),
+                    contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.Person, null, modifier = Modifier.size(38.dp))
+                        Text("КАМЕРА СТРИМЕРА", fontSize = 8.sp, color = Color.White)
+                    }
+                }
+                Box(Modifier.weight(1.25f).fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(Color(0xFF28213C), Color(0xFF100F17)))),
+                    contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.SportsEsports, null, tint = Purple, modifier = Modifier.size(42.dp))
+                        Text("GAMEPLAY", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                        Spacer(Modifier.height(10.dp))
+                        Surface(color = Color(0xFF482A64), shape = RoundedCornerShape(7.dp)) {
+                            Text("ВОТ ЭТО ПОВОРОТ!", modifier = Modifier.padding(8.dp),
+                                fontSize = 10.sp, fontWeight = FontWeight.Black)
+                        }
                     }
                 }
             }
-        }
-        item { SectionTitle("Быстрый старт") }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ActionTile("Анализ VOD", "Найти интересные моменты", Icons.Default.AutoAwesome, onAnalyze, Modifier.weight(1f))
-                ActionTile("Мои проекты", "Продолжить монтаж", Icons.Default.Folder, onProjects, Modifier.weight(1f))
+            Surface(color = Color(0xCC0C0A12), shape = RoundedCornerShape(7.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                Text("PREVIEW", color = Purple, fontSize = 8.sp, modifier = Modifier.padding(6.dp))
             }
         }
-        item { SectionTitle("Как это работает") }
-        item { InfoCard("01", "Добавь запись", "Выбери видеофайл, на использование которого у тебя есть разрешение.") }
-        item { InfoCard("02", "Найди моменты", "AI предложит фрагменты, а ты сам выберешь лучшие.") }
-        item { InfoCard("03", "Собери клип", "Настрой вертикальный формат, субтитры и оформление.") }
-        item { Text("Первая версия: импорт и интерфейс. AI-анализ и экспорт будут подключаться следующими этапами.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp) }
+        Text("Шаблон: $template", color = Muted, fontSize = 11.sp)
+        Notice("ПРЕДПРОСМОТР", "Это макет. Реальное видео, таймлайн, анимированные субтитры и рендер MP4 пока не реализованы.")
     }
 }
 
 @Composable
-private fun AnalysisScreen(video: String?, onImport: () -> Unit, onMoments: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SectionTitle("Анализ Twitch VOD")
-        InfoCard("ВИДЕО", video ?: "Файл ещё не выбран", "Поддерживается импорт локальной записи в формате видео.")
-        Button(onClick = onImport, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
-            Icon(Icons.Default.VideoLibrary, null); Spacer(Modifier.width(8.dp)); Text("Выбрать видео")
-        }
-        OutlinedButton(onClick = onMoments, modifier = Modifier.fillMaxWidth()) { Text("Открыть демонстрацию моментов") }
-        Text("Демо-экран: реальные AI-результаты появятся после подключения серверного анализа. Используй только записи, на которые у тебя есть разрешение.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-    }
-}
-
-@Composable
-private fun MomentsScreen(onEdit: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Найденные моменты")
-        Text("Примеры интерфейса — это не результаты анализа.", color = Muted, fontSize = 11.sp)
-        listOf("Эмоциональная реакция • 00:42", "Напряжённый игровой момент • 03:18", "Неожиданный поворот • 07:51").forEachIndexed { index, title ->
-            Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+private fun TemplatesPage(selected: String, onSelect: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        PageHeading("Шаблоны", "Выбери стиль будущего вертикального клипа.")
+        listOf(
+            Triple("STREAM PRO", "Камера сверху, игра снизу, яркие слова.", Icons.Default.AutoAwesome),
+            Triple("STORY MODE", "Крупные жёлтые субтитры для историй.", Icons.Default.Subtitles),
+            Triple("GAMEPLAY", "Игровой процесс и компактное окно камеры.", Icons.Default.SportsEsports),
+            Triple("DYNAMIC", "Акцентные слова, приближения и переходы.", Icons.Default.Bolt)
+        ).forEach { (name, description, icon) ->
+            Surface(color = if (selected == name) Color(0xFF251A35) else Panel,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().border(1.dp, if (selected == name) Purple else Line, RoundedCornerShape(16.dp))
+                    .clickable { onSelect(name) }) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("0" + (index + 1), color = Purple, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(12.dp)); Text(title, Modifier.weight(1f), fontSize = 13.sp)
-                    Icon(Icons.Default.PlayCircle, null, tint = Purple)
+                    Icon(icon, null, tint = Purple, modifier = Modifier.size(25.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(name, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(description, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                    }
+                    if (selected == name) Icon(Icons.Default.CheckCircle, null, tint = Purple)
                 }
             }
         }
-        Button(onClick = onEdit, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text("Открыть редактор") }
     }
 }
 
 @Composable
-private fun EditorScreen() {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SectionTitle("Редактор клипа")
-        Box(Modifier.fillMaxWidth().aspectRatio(9f / 16f).padding(horizontal = 35.dp).background(Brush.linearGradient(listOf(Color(0xFF372052), Color(0xFF11101B))), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(44.dp))
-                Text("ЛИЦО СТРИМЕРА", color = Muted, fontSize = 9.sp)
-                Spacer(Modifier.height(22.dp))
-                Icon(Icons.Default.SportsEsports, null, tint = Purple, modifier = Modifier.size(48.dp))
-                Text("GAMEPLAY", color = Muted, fontSize = 9.sp)
-                Spacer(Modifier.height(18.dp))
-                Text("Субтитры появятся здесь", color = Color.White, fontSize = 11.sp)
-            }
-        }
-        Text("Формат 9:16 • 1080 × 1920", color = Muted, fontSize = 11.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = true, onClick = {}, label = { Text("STREAM PRO") })
-            FilterChip(selected = false, onClick = {}, label = { Text("DYNAMIC") })
-        }
-        Text("Макет редактора. Рендеринг видео и анимированные субтитры подключаются следующим этапом.", color = Muted, fontSize = 11.sp)
+private fun ProjectsPage(lastUrl: String) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageHeading("Мои проекты", "История проектов появится после подключения хранения.")
+        if (lastUrl.isBlank()) Notice("ПОКА ПУСТО", "Вставь Twitch VOD на экране анализа, чтобы начать.")
+        else Notice("ПОСЛЕДНЯЯ ССЫЛКА", lastUrl)
+        Text("В этой версии проекты не сохраняются после закрытия приложения.", color = Muted, fontSize = 11.sp)
     }
 }
 
 @Composable
-private fun TemplatesScreen() {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Шаблоны оформления")
-        listOf("STREAM PRO" to "Лицо сверху, игра снизу, динамические слова.", "STORY MODE" to "Крупные субтитры для историй.", "GAMEPLAY" to "Игровой процесс с окном камеры.", "DYNAMIC" to "Акценты, приближения и переходы.").forEach { (name, desc) ->
-            InfoCard(name, desc, "Вертикальный формат 9:16")
-        }
+private fun SettingsPage() {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        PageHeading("Настройки", "Параметры оформления и приложения.")
+        Setting("Формат клипа", "Вертикальный • 9:16", Icons.Default.CropPortrait)
+        Setting("Разрешение", "1080 × 1920", Icons.Default.HighQuality)
+        Setting("Субтитры", "Появление по словам", Icons.Default.Subtitles)
+        Setting("AI-модель", "Gemini • подключение впереди", Icons.Default.AutoAwesome)
+        Setting("Версия", "0.2.0 • UI Preview", Icons.Default.Info)
     }
 }
 
 @Composable
-private fun SettingsScreen() {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Настройки")
-        InfoCard("Качество экспорта", "1080 × 1920", "Целевой формат вертикальных клипов")
-        InfoCard("Субтитры", "Анимация по словам", "Важные слова будут выделяться цветом")
-        InfoCard("AI-провайдер", "Gemini", "Подключение будет выполняться безопасно через сервер")
-        InfoCard("Версия", "0.1.0 • Prototype", "CLIP AI Android")
+private fun PageHeading(title: String, subtitle: String) {
+    Column(Modifier.padding(top = 5.dp, bottom = 3.dp)) {
+        Text(title, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.height(4.dp))
+        Text(subtitle, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 
 @Composable
-private fun ProjectsScreen(video: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Мои проекты")
-        if (video == null) InfoCard("Пока пусто", "Создай первый проект", "Импортируй разрешённый видеофайл на главной странице.")
-        else InfoCard("Новый проект", video, "Файл выбран в текущем сеансе приложения.")
-    }
-}
-
-@Composable
-private fun ExportScreen() {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Экспорт")
-        InfoCard("MP4", "1080 × 1920 • 9:16", "Экспорт будет доступен после подключения видеорендерера.")
-    }
-}
-
-@Composable
-private fun SectionTitle(title: String) {
-    Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 6.dp))
-}
-
-@Composable
-private fun ActionTile(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(color = Panel, shape = RoundedCornerShape(18.dp), modifier = modifier.clickable(onClick = onClick)) {
+private fun StatCard(value: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
+    Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = modifier) {
         Column(Modifier.padding(14.dp)) {
-            Icon(icon, null, tint = Purple, modifier = Modifier.size(25.dp))
-            Spacer(Modifier.height(10.dp))
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
+            Icon(icon, null, tint = Purple, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.height(12.dp))
+            Text(value, fontSize = 16.sp, fontWeight = FontWeight.Black)
+            Text(subtitle, color = Muted, fontSize = 10.sp)
         }
     }
 }
 
 @Composable
-private fun InfoCard(title: String, headline: String, description: String) {
-    Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(15.dp)) {
-            Text(title.uppercase(), color = Purple, fontSize = 9.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+private fun StepCard(number: String, title: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).background(Panel).padding(13.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(Raised), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Purple, modifier = Modifier.size(19.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("$number  $title", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(description, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+        }
+    }
+}
+
+@Composable
+private fun Notice(title: String, message: String) {
+    Surface(color = Color(0xFF171321), shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().border(1.dp, Line, RoundedCornerShape(14.dp))) {
+        Column(Modifier.padding(13.dp)) {
+            Text(title, color = Purple, fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = 1.sp)
             Spacer(Modifier.height(5.dp))
-            Text(headline, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(description, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+            Text(message, color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+        }
+    }
+}
+
+@Composable
+private fun Setting(title: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = Purple)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(value, color = Muted, fontSize = 10.sp)
         }
     }
 }
