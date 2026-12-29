@@ -220,7 +220,7 @@ private fun MomentsPage(onEdit: () -> Unit) {
                         Text(item.first, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         Text(item.second, color = Muted, fontSize = 10.sp)
                     }
-                    Text("0\${index + 1}", color = Purple, fontWeight = FontWeight.Bold)
+                    Text("0" + (index + 1), color = Purple, fontWeight = FontWeight.Bold)
                 }
             }
         }
