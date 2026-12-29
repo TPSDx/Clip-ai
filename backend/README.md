@@ -33,3 +33,14 @@ The service obtains an app access token and calls Twitch Helix Get Videos. Secre
 ## Current limitation
 
 Twitch Helix Get Videos returns VOD metadata, not the VOD media stream. This service deliberately does not scrape private endpoints, bypass access controls, or download recordings without permission. A separate authorized media-ingest integration is required before Gemini analysis, transcription, and MP4 rendering can run.
+
+## Deploy on Render
+
+The repository includes a `render.yaml` Blueprint. In Render, create a new Blueprint from this repository and provide these environment variables when prompted:
+
+- `TWITCH_CLIENT_ID`
+- `TWITCH_CLIENT_SECRET`
+
+Keep the secret private. Do not put it in the Android app, source code, screenshots, or chat messages. After deployment, Render provides an HTTPS service URL; the Android app can later use that URL as its backend address.
+
+The API currently verifies VOD metadata only. Deployment does not enable video download, Gemini analysis, or MP4 export.
