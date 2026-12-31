@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -235,41 +236,158 @@ private fun MomentsPage(onEdit: () -> Unit) {
 
 @Composable
 private fun EditorPage(template: String) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PageHeading("Редактор", "Предпросмотр композиции будущего клипа.")
-        Box(Modifier.fillMaxWidth().padding(horizontal = 35.dp).aspectRatio(9f / 16f)
-            .clip(RoundedCornerShape(21.dp)).border(1.dp, Line, RoundedCornerShape(21.dp))) {
+    var frame by remember { mutableStateOf("Камера сверху") }
+    var captions by remember { mutableStateOf("Слово за словом") }
+    var title by remember { mutableStateOf("Контрастный") }
+    var colour by remember { mutableStateOf("Как в записи") }
+    var particles by remember { mutableStateOf("Нет") }
+    var saved by remember { mutableStateOf(false) }
+
+    val previewTint = when (colour) {
+        "Сочный" -> Color(0xFF3B8A48)
+        "Глубокий" -> Color(0xFF263D75)
+        "Ч/Б" -> Color(0xFF55545A)
+        "Плёнка" -> Color(0xFF8A6848)
+        else -> Color(0xFF49305F)
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        PageHeading("Редактор клипа", "Настрой внешний вид и проверь композицию в предпросмотре.")
+
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("ПРЕДПРОСМОТР", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                Text(template, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+            Surface(color = Color(0xFF251A35), shape = RoundedCornerShape(20.dp)) {
+                Text("9:16 · 1080p", color = Purple, fontSize = 9.sp,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+            }
+        }
+
+        Box(Modifier.fillMaxWidth().padding(horizontal = 43.dp).aspectRatio(9f / 16f)
+            .clip(RoundedCornerShape(22.dp)).border(1.dp, Line, RoundedCornerShape(22.dp))) {
             Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxWidth()
-                    .background(Brush.linearGradient(listOf(Color(0xFF49305F), Color(0xFF21192D)))),
-                    contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.Person, null, modifier = Modifier.size(38.dp))
-                        Text("КАМЕРА СТРИМЕРА", fontSize = 8.sp, color = Color.White)
+                if (frame == "Камера сверху" || frame == "Двое") {
+                    Box(Modifier.weight(if (frame == "Двое") 0.9f else 0.82f).fillMaxWidth()
+                        .background(Brush.linearGradient(listOf(Color(0xFF33435C), Color(0xFF171923)))),
+                        contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.Person, null, modifier = Modifier.size(36.dp))
+                            Text("КАМЕРА СТРИМЕРА", fontSize = 8.sp, color = Color.White)
+                        }
                     }
                 }
-                Box(Modifier.weight(1.25f).fillMaxWidth()
-                    .background(Brush.linearGradient(listOf(Color(0xFF28213C), Color(0xFF100F17)))),
-                    contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.SportsEsports, null, tint = Purple, modifier = Modifier.size(42.dp))
-                        Text("GAMEPLAY", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
-                        Spacer(Modifier.height(10.dp))
-                        Surface(color = Color(0xFF482A64), shape = RoundedCornerShape(7.dp)) {
-                            Text("ВОТ ЭТО ПОВОРОТ!", modifier = Modifier.padding(8.dp),
-                                fontSize = 10.sp, fontWeight = FontWeight.Black)
+                if (frame != "Весь экран" && frame != "Квадрат") {
+                    Box(Modifier.weight(1.35f).fillMaxWidth()
+                        .background(Brush.linearGradient(listOf(previewTint, Color(0xFF111019)))),
+                        contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.SportsEsports, null, tint = Color.White, modifier = Modifier.size(39.dp))
+                            Text("GAMEPLAY", color = Color.White, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                        }
+                    }
+                } else {
+                    Box(Modifier.weight(1f).fillMaxWidth()
+                        .background(Brush.linearGradient(listOf(previewTint, Color(0xFF111019)))),
+                        contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Default.Movie, null, tint = Color.White, modifier = Modifier.size(43.dp))
+                            Text(if (frame == "Квадрат") "КВАДРАТНЫЙ КАДР" else "ПОЛНЫЙ ЭКРАН",
+                                color = Color.White, fontSize = 9.sp)
                         }
                     }
                 }
             }
+            if (frame == "Камера снизу") {
+                Surface(color = Color(0xCC20202B), shape = RoundedCornerShape(9.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)) {
+                    Text("КАМЕРА СТРИМЕРА", fontSize = 8.sp, modifier = Modifier.padding(7.dp))
+                }
+            }
+            if (title != "Нет") {
+                Surface(color = when (title) {
+                    "Жёлтый" -> Color(0xFFFFD83D)
+                    "Фиолетовый" -> Violet
+                    else -> Color(0xFF09090D)
+                }, shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 7.dp)) {
+                    Text("ЭТО БЫЛО НЕОЖИДАННО", color = if (title == "Жёлтый") Color.Black else Color.White,
+                        fontSize = 9.sp, fontWeight = FontWeight.Black,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp))
+                }
+            }
+            if (captions != "Нет") {
+                Surface(color = Color(0xE6000000), shape = RoundedCornerShape(5.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 15.dp)) {
+                    Text(if (captions == "Слово за словом") "ВОТ ЭТО ПОВОРОТ" else "ВОТ ЭТО ПОВОРОТ!",
+                        color = if (captions == "Жёлтый акцент") Color(0xFFFFD83D) else Color.White,
+                        fontSize = 11.sp, fontWeight = FontWeight.Black,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp))
+                }
+            }
+            if (particles != "Нет") {
+                Text("✦   ·    ✧", color = Color.White.copy(alpha = 0.8f),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 25.dp))
+            }
             Surface(color = Color(0xCC0C0A12), shape = RoundedCornerShape(7.dp),
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                modifier = Modifier.align(Alignment.TopEnd).padding(7.dp)) {
                 Text("PREVIEW", color = Purple, fontSize = 8.sp, modifier = Modifier.padding(6.dp))
             }
         }
-        Text("Шаблон: $template", color = Muted, fontSize = 11.sp)
-        Notice("ПРЕДПРОСМОТР", "Это макет. Реальное видео, таймлайн, анимированные субтитры и рендер MP4 пока не реализованы.")
+
+        Text("Кадр", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        EditorChoiceRow(listOf("Камера сверху", "Камера снизу", "Весь экран", "Квадрат", "Крупно", "Вписать", "Двое"), frame) {
+            frame = it; saved = false
+        }
+
+        Text("Субтитры", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        EditorChoiceRow(listOf("Нет", "Слово за словом", "Жёлтый акцент", "Выделенная строка", "Прыгающее слово"), captions) {
+            captions = it; saved = false
+        }
+
+        Text("Заголовок", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        EditorChoiceRow(listOf("Нет", "Контрастный", "Жёлтый", "Фиолетовый"), title) {
+            title = it; saved = false
+        }
+
+        Text("Цвет и обработка", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        EditorChoiceRow(listOf("Как в записи", "Сочный", "Глубокий", "Ч/Б", "Плёнка"), colour) {
+            colour = it; saved = false
+        }
+
+        Text("Частицы", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        EditorChoiceRow(listOf("Нет", "Снег", "Искры", "Пыль", "Боке", "Конфетти"), particles) {
+            particles = it; saved = false
+        }
+
+        Button(onClick = { saved = true }, modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+            Icon(Icons.Default.Check, null); Spacer(Modifier.width(8.dp))
+            Text(if (saved) "НАСТРОЙКИ СОХРАНЕНЫ" else "СОХРАНИТЬ НАСТРОЙКИ", fontWeight = FontWeight.Bold)
+        }
+        Notice("ВАЖНО", "Это первый интерактивный макет редактора: переключатели меняют предпросмотр. Реальная обработка исходного видео, аудио, анимация субтитров и экспорт MP4 подключаются отдельно.")
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun EditorChoiceRow(options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            Surface(
+                color = if (selected == option) Color(0xFF2A1D3D) else Panel,
+                shape = RoundedCornerShape(11.dp),
+                modifier = Modifier.border(1.dp, if (selected == option) Purple else Line, RoundedCornerShape(11.dp))
+                    .clickable { onSelect(option) }
+            ) {
+                Text(option, color = if (selected == option) Color.White else Muted,
+                    fontSize = 11.sp, fontWeight = if (selected == option) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp))
+            }
+        }
     }
 }
 
